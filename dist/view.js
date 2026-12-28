@@ -1,0 +1,18 @@
+function cubeView(canvas){
+ let ctx=canvas.getContext('2d'),yaw=-.58,pitch=.50,state=raw.slice(),centermap=DEFAULT,highlight=null,focus=[],drag=null,animation=null;
+ const add=(a,b)=>a.map((x,i)=>x+b[i]),mul=(a,n)=>a.map(x=>x*n),dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ function rotate(v,a,t){return add(add(mul(v,Math.cos(t)),mul(cross(a,v),Math.sin(t))),mul(a,dot(a,v)*(1-Math.cos(t))))}
+ function view(v){let x=v[0]*Math.cos(yaw)+v[2]*Math.sin(yaw),z=-v[0]*Math.sin(yaw)+v[2]*Math.cos(yaw),y=v[1]*Math.cos(pitch)-z*Math.sin(pitch);return [x,y,v[1]*Math.sin(pitch)+z*Math.cos(pitch)]}
+ function draw(){let r=canvas.getBoundingClientRect();if(!r.width||!r.height)return;let dpr=Math.min(window.devicePixelRatio||1,2),w=r.width,h=r.height;if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);let scale=Math.min(w,h)*.205,offset=[w*.52,h*.48],project=v=>{let [x,y,z]=view(v);return [offset[0]+x*scale,offset[1]-y*scale,z]};let polys=[];
+ for(let [i,st] of C.stickers.entries()){let p=st.p,n=st.n,[a,b]=C.axes[st.f],pos=add(p,mul(n,.505));let points=[[-.48,-.48],[.48,-.48],[.48,.48],[-.48,.48]].map(([u,v])=>add(add(pos,mul(a,u)),mul(b,v)));
+ if(animation&&dot(p,C.V[animation.move[0]])===1){let axis=C.V[animation.move[0]],angle=animation.angle;points=points.map(v=>rotate(v,axis,angle));pos=rotate(pos,axis,angle);n=rotate(n,axis,angle)}
+ if(view(n)[2]<.015)continue;let pts=points.map(project),z=pts.reduce((s,p)=>s+p[2],0)/4;polys.push({i,st,pts,z,pos,n})}
+ polys.sort((a,b)=>a.z-b.z);
+ function polygon(pts,fill,stroke,width=1){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.lineJoin='round';ctx.stroke()}
+ for(let p of polys){let faceColor=color(state[p.i]);polygon(p.pts,'#1c303e','#14232f',1.8);let centerP=p.pts.reduce((a,b)=>[a[0]+b[0]/4,a[1]+b[1]/4],[0,0]);let small=p.pts.map(v=>[centerP[0]+(v[0]-centerP[0])*.89,centerP[1]+(v[1]-centerP[1])*.89]);polygon(small,faceColor,highlight&&p.st.f===highlight[0]&&!animation?'#fff':focus.includes(p.i)?'#075f57':'#0002',focus.includes(p.i)?2.7:1);if(p.st.r===1&&p.st.c===1){ctx.font='800 '+Math.max(11,Math.round(scale*.25))+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=['R','B','G'].includes(state[p.i])?'#fff':'#203544';ctx.fillText(p.st.f,centerP[0],centerP[1])}}
+ }
+ function setState(a,m,hi=null,fo=[]){state=a.slice();centermap=m;highlight=hi;focus=fo;animation=null;draw()}
+ function reset(){yaw=-.58;pitch=.50;draw()}
+ function animate(move,cb){let f=move[0];if(view(C.V[f])[2]<.22){if(f==='U'){pitch=.95}else if(f==='D'){pitch=-.95}else{yaw={F:-.48,R:-1.12,B:2.65,L:1.12}[f];pitch=.45}}let start=performance.now(),angle=move.endsWith('2')?-Math.PI:move.endsWith("'")?Math.PI/2:-Math.PI/2;animation={move,angle:0};function frame(now){let t=Math.min(1,(now-start)/650),smooth=t*t*(3-2*t);animation.angle=angle*smooth;draw();if(t<1)requestAnimationFrame(frame);else{animation=null;cb()}}requestAnimationFrame(frame)}
+ /*canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(drag){yaw+=(e.clientX-drag.x)*.012;pitch=Math.max(-1.35,Math.min(1.35,pitch+(e.clientY-drag.y)*.012));drag={x:e.clientX,y:e.clientY};draw()}});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);*/new ResizeObserver(draw).observe(canvas);return {setState,draw,reset,animate}
+}

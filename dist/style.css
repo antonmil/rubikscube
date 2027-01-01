@@ -11,3 +11,5 @@
 .guide-hold span{flex:1;min-width:180px}.guide-hold .small{font-size:.77rem;white-space:nowrap}
 .complete-sequence{margin-top:9px;border:1px solid #6e9185;background:#e6f4ee;color:#174e3d;font-weight:700;min-height:44px}
 .guide-hold[hidden],.complete-sequence[hidden]{display:none!important}
+
+nav .nav-f2l{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink);font-weight:650;font-size:14px;padding:9px 14px;border-radius:12px}nav .nav-f2l:hover{background:#fff}@media(max-width:400px){nav .nav-f2l{padding:9px 8px}nav button{padding:9px 8px}header{padding:0 12px}}

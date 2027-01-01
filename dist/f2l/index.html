@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5f6f7"><title>F2L-Trainer</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header><div class="brand"><div class="logo"><i></i><i></i><i></i><i></i></div><div>F2L<span>TRAINER</span></div></div><div class="header-actions"><a class="quiet" href="../">Würfelwerk</a><button id="demo" class="quiet">Beispielfall</button></div></header>
+<main><div class="intro"><h1>Ein Paar. Zwei Ebenen.</h1><p>Weißes Kreuz unten, Gelb oben. Zielschacht vorne rechts.</p></div>
+<div class="layout">
+<section class="config panel">
+<h2>Deine Würfelstellung</h2>
+<div class="group"><div class="heading"><span>Farbpaar</span><small>Halte die Mittelsteine so.</small></div>
+<div class="color-pair"><div><label>Vorne (F)</label><div id="front" class="swatches"></div></div><div><label>Rechts (R)</label><div id="right" class="swatches"></div></div></div></div>
+<div class="group"><div class="heading"><span>Weiße Ecke</span><small id="cornerLocation">3 Farben</small></div>
+<label>Wo sitzt sie? <span class="poskey">H = hinten · V = vorne</span></label><div class="poswrap" id="cornerPos"></div><label>Wohin zeigt Weiß?</label><div class="choices" id="cornerOri"></div></div>
+<div class="group"><div class="heading"><span>Passende Kante</span><small id="edgeLocation">2 Farben</small></div>
+<label>Wo sitzt sie?</label><div class="poswrap" id="edgePos"></div><label id="edgeQuestion">Wohin zeigt die vordere Farbe?</label><div class="choices" id="edgeOri"></div></div>
+</section>
+<section class="result">
+<div class="cube-panel panel">
+<div class="viewhead"><div><h2>Dein Würfel</h2><p id="pairText"></p></div><span class="view-label">3D-Ansicht</span></div>
+<div class="canvasWrap"><canvas id="cube" aria-label="Drehbare dreidimensionale Darstellung des Würfels"></canvas><div class="cubeHint">Ziehen zum Drehen</div><div id="solved" class="success" hidden>Paar gelöst!</div></div>
+<div class="view-controls"><button id="defaultView" class="quiet selected">Vorne / rechts</button><button id="topView" class="quiet">Von oben</button><button id="backView" class="quiet">Hinten / links</button><button id="cornerView" class="quiet">Ecke ansehen</button><button id="edgeView" class="quiet">Kante ansehen</button></div>
+<div class="legend" id="legend"></div>
+</div>
+<div class="solution panel"><div class="heading"><h2>Zugfolge</h2><span id="count" class="count"></span></div><p id="explain"></p><div id="moves" class="moves"></div>
+<div class="stepInfo"><span id="progress"></span><strong id="nextText"></strong></div>
+<div class="playbar"><button id="reset" title="Zur Ausgangsstellung" class="secondary">↺ <span>Start</span></button><button id="prev" title="Vorheriger Zug" class="secondary">‹</button><button id="next" class="primary">Nächster Zug</button><button id="play" class="secondary">▶ <span>Abspielen</span></button></div>
+<div class="notation" id="notation">R = rechts · L = links · U = oben · F = vorne · B = hinten · ' = gegen Uhrzeigersinn · 2 = 180°</div>
+</div></section></div></main><script src="engine.js"></script><script src="app.js"></script></body></html>

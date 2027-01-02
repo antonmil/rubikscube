@@ -31,6 +31,14 @@ const Engine = (() => {
  const configMap=new Map([...all.values()].map(v=>[ck(config(v.s)),v.s]));
  function solve(o){let s=configMap.get(ck(o));if(!s)return null;let mask=1;if(o.cp>=4)mask|=1<<(o.cp-4);if(o.ep>=4)mask|=1<<(o.ep-4);let r=build(mask).get(key(s));return {s,path:r?.path??[],cost:r?.cost??0,solved:!!r};}
  const directions=p=>Object.keys(N).filter(f=>N[f].every((v,i)=>!v||p[i]===v));
- if(typeof module!=='undefined') module.exports={N,C,E,eq,rotate,parse,move,run,target,key,config,solve,directions,all};
- return {N,C,E,eq,rotate,parse,move,run,target,key,config,solve,directions,all};
+ // A new position selects a cubie; clicking its current position cycles its legal orientations.
+ function selectPiece(o,kind,i){
+   const ps=kind==='c'?C:E, pk=kind==='c'?'cp':'ep', ok=kind==='c'?'cw':'ea';
+   if(!ps[i])return {...o};
+   const ds=directions(ps[i]);
+   const ori=o[pk]===i?ds[(ds.indexOf(o[ok])+1)%ds.length]:ds.includes(o[ok])?o[ok]:ds[0];
+   return {...o,[pk]:i,[ok]:ori};
+ }
+ if(typeof module!=='undefined') module.exports={N,C,E,eq,rotate,parse,move,run,target,key,config,solve,directions,selectPiece,all};
+ return {N,C,E,eq,rotate,parse,move,run,target,key,config,solve,directions,selectPiece,all};
 })();

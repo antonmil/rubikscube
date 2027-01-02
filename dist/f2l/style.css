@@ -3,3 +3,20 @@
 @media(min-width:851px) and (max-height:1000px){header{height:56px}main{padding-top:18px}.intro{margin-bottom:14px}.config{padding:16px 19px}.group{padding:11px 0}.canvasWrap{height:285px}.posblock{padding:5px 8px}.position-grid{grid-template-rows:repeat(3,27px)}}
 
 .header-actions{display:flex;align-items:center;gap:6px}.header-actions a{display:inline-flex;align-items:center;text-decoration:none;min-height:40px}
+
+/* Interactive cube also serves as the position and orientation picker. */
+.layout{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);align-items:start}
+.cube-panel>.group{padding:10px 0 11px;margin-top:12px}
+.edit-help{font-size:13px;font-weight:600;color:var(--ink);margin:0 0 7px;line-height:1.45}
+.canvasWrap{height:clamp(275px,34vw,420px);margin-top:7px}
+.selected-pieces{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
+.selected-pieces>div{background:#f4f7f6;border:1px solid var(--line);border-radius:9px;padding:8px 11px;display:grid;gap:1px}
+.selected-pieces span{font-size:12px;color:var(--muted);font-weight:650}
+.selected-pieces strong{font-size:14px;line-height:1.3}
+.selected-pieces small{font-size:13px;color:var(--teal)}
+.manual{border-top:1px solid var(--line);margin-top:13px;padding-top:10px;color:var(--muted)}
+.manual summary{cursor:pointer;font-size:13px;font-weight:600}
+.manual .group{border:0}
+.result{display:block;position:sticky;top:15px}
+@media(max-width:850px){.layout{grid-template-columns:1fr}.cube-panel{grid-row:auto}.result{display:block;grid-row:auto;position:static}.canvasWrap{height:clamp(245px,65vw,370px)}}
+@media(max-width:420px){.selected-pieces>div{padding:7px}.selected-pieces strong{font-size:13px}.view-controls .quiet{font-size:12px;padding:5px 7px}.edit-help{font-size:12px}}

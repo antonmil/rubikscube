@@ -24,3 +24,23 @@ test('All 384 F2L configurations solve the target and preserve the cross and unr
     assert.equal(e.key(e.run(protectedCells,r.path.flat())), e.key(protectedCells));
   }
 });
+
+test('Picking any corner or edge selects its position; repeated clicks cycle valid orientations', () => {
+  for (const {s} of e.all.values()) {
+    const o = e.config(s);
+    for (const [kind,list,pk,ok,cycle] of [['c',e.C,'cp','cw',3],['e',e.E,'ep','ea',2]]) {
+      for (let i=0;i<list.length;i++) {
+        let v = e.selectPiece(o,kind,i);
+        assert.equal(v[pk],i);
+        assert.ok(e.solve(v)?.solved);
+        const first = v[ok], seen = new Set([first]);
+        for(let j=1;j<cycle;j++) {
+          v=e.selectPiece(v,kind,i); seen.add(v[ok]);
+          assert.ok(e.solve(v)?.solved);
+        }
+        assert.equal(seen.size,cycle);
+        assert.equal(e.selectPiece(v,kind,i)[ok],first);
+      }
+    }
+  }
+});

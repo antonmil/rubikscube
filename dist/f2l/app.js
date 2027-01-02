@@ -1,10 +1,11 @@
 const $=id=>document.getElementById(id);
-const {N,C,E,eq,parse,move,run,target,solve,directions}=Engine;
+const {N,C,E,eq,parse,move,run,target,solve,directions,selectPiece}=Engine;
 const colors={blue:{name:'Blau',hex:'#2674c9'},red:{name:'Rot',hex:'#dd4946'},green:{name:'Grün',hex:'#239f69'},orange:{name:'Orange',hex:'#f18b32'}};
 const direction={U:'oben',D:'unten',F:'vorne',R:'rechts',B:'hinten',L:'links'};
 let front='blue',right='red',cfg={cp:0,ep:1,cw:'R',ea:'R'};
 let solution=null,flat=[],index=0,frames=[],playing=false,animating=false,epoch=0,pose=null;
 let yaw=Math.PI/5.5,elevation=Math.PI/7.3;
+let hitPolygons=[],hoverPiece=null;
 const canvas=$('cube'),ctx=canvas.getContext('2d');
 const mk=(tag,cls,txt)=>{let e=document.createElement(tag);if(cls)e.className=cls;if(txt)e.textContent=txt;return e};
 function colorFor(c){return c==='W'?'#fbfcfc':c==='Y'?'#f4d43e':c==='A'?colors[front].hex:c==='B'?colors[right].hex:'#aeb9bd'}
@@ -24,6 +25,7 @@ function renderConfig(){
  let e=$('edgeOri');e.replaceChildren();if(cfg.ep<4){$('edgeQuestion').textContent='Welche Farbe zeigt nach oben?';[['A',front],['B',right]].forEach(([ab,k])=>{let f=ab==='A'?'U':directions(E[cfg.ep]).find(f=>f!=='U');let b=mk('button','choice'+(cfg.ea===f?' active':''),colors[k].name);b.setAttribute('aria-pressed',cfg.ea===f);b.onclick=()=>{cfg.ea=f;recalculate()};e.append(b)})}
  else{$('edgeQuestion').textContent='Wohin zeigt '+colors[front].name+'?';directions(E[cfg.ep]).forEach(f=>{let b=mk('button','choice'+(cfg.ea===f?' active':''),direction[f]);b.setAttribute('aria-pressed',cfg.ea===f);b.onclick=()=>{cfg.ea=f;recalculate()};e.append(b)})}
  $('cornerLocation').textContent=positionText(C[cfg.cp]); $('edgeLocation').textContent=positionText(E[cfg.ep]);
+ $('cornerDirection').textContent='Weiß zeigt '+direction[cfg.cw]; $('edgeDirection').textContent=colors[front].name+' zeigt '+direction[cfg.ea];
  $('pairText').textContent=colors[front].name+' vorne · '+colors[right].name+' rechts';
  $('legend').replaceChildren();[['A',colors[front].name+' (vorne)'],['B',colors[right].name+' (rechts)'],['W','Weiß'],['Y','Gelb'],['X','Egal']].forEach(([col,name])=>{let s=mk('span');let dot=mk('i');dot.style.background=colorFor(col);s.append(dot,document.createTextNode(name));$('legend').append(s)});
 }
@@ -41,7 +43,7 @@ function recalculate(){epoch++;playing=false;animating=false;pose=null;renderCon
  if(!flat.length)nodes.append(mk('div','noMoves','✓ Fertig'));update();draw()
 }
 const descr=m=>{if(!m)return 'Paar fertig';let f=direction[m[0]],v=m.endsWith('2')?'180°':m.endsWith("'")?'90° gegen den Uhrzeigersinn':'90° im Uhrzeigersinn';return f[0].toUpperCase()+f.slice(1)+' · '+v}
-function update(){document.querySelectorAll('.move').forEach(b=>{let k=Number(b.dataset.index);b.classList.toggle('done',k<index);b.classList.toggle('current',k===index)});$('progress').textContent=index+' / '+flat.length+' Züge';$('nextText').textContent=descr(flat[index]);$('next').disabled=animating||index>=flat.length;$('prev').disabled=animating||index===0;$('reset').disabled=index===0&&!animating;$('play').disabled=!playing&&(animating||index>=flat.length);$('play').innerHTML=playing?'Ⅱ <span>Pause</span>':'▶ <span>Abspielen</span>';$('solved').hidden=index!==flat.length}
+function update(){$('editHelp').textContent=index===0&&!animating?'Stein anklicken: Position wählen. Erneut klicken: Farbe drehen. Ziehen: Ansicht drehen.':'Zur Eingabe zurück: Start drücken. Ziehen dreht weiterhin die Ansicht.';$('cubeHint').textContent=index===0&&!animating?'Klicken zum Auswählen · ziehen zum Drehen':'Ziehen zum Drehen';document.querySelectorAll('.move').forEach(b=>{let k=Number(b.dataset.index);b.classList.toggle('done',k<index);b.classList.toggle('current',k===index)});$('progress').textContent=index+' / '+flat.length+' Züge';$('nextText').textContent=descr(flat[index]);$('next').disabled=animating||index>=flat.length;$('prev').disabled=animating||index===0;$('reset').disabled=index===0&&!animating;$('play').disabled=!playing&&(animating||index>=flat.length);$('play').innerHTML=playing?'Ⅱ <span>Pause</span>':'▶ <span>Abspielen</span>';$('solved').hidden=index!==flat.length}
 function jump(i){epoch++;playing=false;animating=false;pose=null;index=Math.max(0,Math.min(flat.length,i));update();draw()}
 function animate(dir){if(animating||index+dir<0||index+dir>flat.length)return;let ticket=epoch;let m=dir>0?flat[index]:flat[index-1],r=parse(m),start=performance.now(),duration=400;animating=true;update();
  function tick(now){if(ticket!==epoch)return;let frac=Math.min(1,(now-start)/duration);let ease=frac*frac*(3-2*frac);pose={...r,t:r.t*ease*dir};draw();if(frac<1)requestAnimationFrame(tick);else{index+=dir;pose=null;animating=false;update();draw();if(playing&&index<flat.length)setTimeout(()=>{if(ticket===epoch&&playing)animate(1)},220);else if(playing){playing=false;update()}}}
@@ -53,8 +55,22 @@ function view(y,e,id){yaw=y;elevation=e;document.querySelectorAll('.view-control
 $('defaultView').onclick=()=>view(Math.PI/5.5,Math.PI/7.3,'defaultView');$('topView').onclick=()=>view(0,Math.PI/2-.01,'topView');$('backView').onclick=()=>view(Math.PI+Math.PI/5.5,Math.PI/7.3,'backView');
 function inspectPiece(k,id){let p=frames[index]?.find(v=>v.k===k)?.p;if(!p)return;let y=Math.atan2(p[0],p[2]),e=p[1]===-1?-.61:p[1]===1?.7:.32;view(y,e,id)}
 $('cornerView').onclick=()=>inspectPiece('c','cornerView');$('edgeView').onclick=()=>inspectPiece('e','edgeView');
-let drag=null;canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!drag)return;yaw+=(e.clientX-drag.x)*.012;elevation=Math.max(-1.35,Math.min(1.56,elevation+(e.clientY-drag.y)*.012));drag={x:e.clientX,y:e.clientY};document.querySelectorAll('.view-controls button').forEach(b=>b.classList.remove('selected'));draw()});canvas.addEventListener('pointerup',()=>drag=null);canvas.addEventListener('pointercancel',()=>drag=null);
-function draw(){if(!frames[index])return;let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;let dpr=Math.min(window.devicePixelRatio||1,2);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+// Pointer selection uses the projected sticker polygons, in the same order as rendering.
+function pointerPosition(e){const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
+function inside(q,x,y){let s=0;for(let i=0;i<q.length;i++){let a=q[i],b=q[(i+1)%q.length],v=(b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0]);if(Math.abs(v)<.00001)continue;let sign=Math.sign(v);if(s&&s!==sign)return false;s=sign}return true}
+function hitAt(x,y){for(let i=hitPolygons.length-1;i>=0;i--){let h=hitPolygons[i];if(inside(h.q,x,y))return h.piece}return null}
+function assignPiece(h){if(!h||index!==0||animating)return;cfg=selectPiece(cfg,h.kind,h.i);recalculate()}
+let drag=null;
+canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,moved:false};canvas.setPointerCapture(e.pointerId)});
+canvas.addEventListener('pointermove',e=>{
+ if(!drag){if(index===0&&!animating){let h=hitAt(...pointerPosition(e));let next=h? h.kind+h.i:null;if(next!==hoverPiece){hoverPiece=next;canvas.style.cursor=h?'pointer':'grab';draw()}}return}
+ if(!drag.moved && Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)<6)return;
+ drag.moved=true;yaw+=(e.clientX-drag.x)*.012;elevation=Math.max(-1.35,Math.min(1.56,elevation+(e.clientY-drag.y)*.012));drag.x=e.clientX;drag.y=e.clientY;hoverPiece=null;canvas.style.cursor='grabbing';document.querySelectorAll('.view-controls button').forEach(b=>b.classList.remove('selected'));draw()
+});
+canvas.addEventListener('pointerup',e=>{if(!drag)return;const wasDrag=drag.moved || Math.hypot(e.clientX-drag.startX,e.clientY-drag.startY)>=6;drag=null;let h=hitAt(...pointerPosition(e));if(!wasDrag)assignPiece(h);canvas.style.cursor=h&&index===0&&!animating?'pointer':'grab'});
+canvas.addEventListener('pointercancel',()=>{drag=null;hoverPiece=null;canvas.style.cursor='grab';draw()});
+canvas.addEventListener('pointerleave',()=>{if(!drag){hoverPiece=null;canvas.style.cursor='grab';draw()}});
+function draw(){hitPolygons=[];if(!frames[index])return;let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h)return;let dpr=Math.min(window.devicePixelRatio||1,2);if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  let sy=Math.sin(yaw),cy=Math.cos(yaw),se=Math.sin(elevation),ce=Math.cos(elevation),scale=Math.min(w,h)*.198;let camera=[sy*ce,se,cy*ce];
  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),proj=p=>[w/2+scale*(cy*p[0]-sy*p[2]),h/2-scale*(ce*p[1]-se*(sy*p[0]+cy*p[2]))];
  const trans=(p,v)=>pose&&p[pose.a]===pose.layer?Engine.rotate(v,pose.a,pose.t):v;
@@ -62,11 +78,18 @@ function draw(){if(!frames[index])return;let w=canvas.clientWidth,h=canvas.clien
  let polygons=[];for(let x=-1;x<=1;x++)for(let y=-1;y<=1;y++)for(let z=-1;z<=1;z++){
   let p=[x,y,z];for(let n of Object.values(N)){let axis=n.findIndex(v=>v),outer=p[axis]===n[axis];let norm=trans(p,n);if(dot(norm,camera)<.015)continue;let a=[0,1,2].filter(i=>i!==axis);let center=p.map((v,i)=>v+.48*n[i]);let depth=dot(trans(p,center),camera);let sticker=outer?frames[index].find(v=>eq(v.p,p)&&eq(v.n,n)):null;
    function quad(t,offset){return [[-t,-t],[t,-t],[t,t],[-t,t]].map(([u,v])=>{let q=p.map((v,i)=>v+offset*n[i]);q[a[0]]+=u;q[a[1]]+=v;return proj(trans(p,q))})}
-   polygons.push({depth,q:quad(.48,.48),st:sticker?quad(.418,.489):null,c:sticker?.c,k:sticker?.k})
+   let cp=C.findIndex(v=>eq(v,p)),ep=E.findIndex(v=>eq(v,p));let piece=cp>=0?{kind:'c',i:cp}:ep>=0?{kind:'e',i:ep}:null;
+   polygons.push({depth,q:quad(.48,.48),st:sticker?quad(.418,.489):null,c:sticker?.c,k:sticker?.k,piece:outer?piece:null})
   }
  }
  polygons.sort((a,b)=>a.depth-b.depth);
  function poly(q,col,stroke){ctx.beginPath();q.forEach((v,i)=>i?ctx.lineTo(...v):ctx.moveTo(...v));ctx.closePath();ctx.fillStyle=col;ctx.fill();if(stroke){ctx.lineWidth=1;ctx.strokeStyle=stroke;ctx.stroke()}}
- for(let v of polygons){poly(v.q,'#26343a','#17272e');if(v.st){poly(v.st,colorFor(v.c),v.k?'#fdfefe88':'#0002')}}
+ for(let v of polygons){poly(v.q,'#26343a','#17272e');if(v.st){let editable=index===0&&!animating&&v.piece;let hovered=editable&&hoverPiece===v.piece.kind+v.piece.i;
+   let fill=v.c==='X'&&editable?'#d1d9db':colorFor(v.c);
+   poly(v.st,fill,hovered?'#087568':v.k?'#fdfefe88':'#0002');
+   if(hovered){ctx.lineWidth=2;ctx.strokeStyle='#087568';ctx.stroke()}
+   // Include neutral surfaces to block picking through foreground stickers.
+   if(index===0&&!animating)hitPolygons.push({q:v.q,piece:v.piece});
+ }}
 }
 new ResizeObserver(draw).observe(canvas);recalculate();

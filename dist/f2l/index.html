@@ -1,25 +1,42 @@
 <!DOCTYPE html>
 <html lang="de">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#f5f6f7"><title>F2L-Trainer</title>
-<link rel="stylesheet" href="style.css?v=10"></head>
+<link rel="stylesheet" href="style.css?v=11"></head>
 <body>
 <header><div class="brand"><div class="logo"><i></i><i></i><i></i><i></i></div><div>F2L<span>TRAINER</span></div></div><div class="header-actions"><a class="quiet" href="../">Würfelwerk</a><button id="demo" class="quiet">Beispielfall</button></div></header>
-<main><div class="intro"><h1>Ein Paar. Zwei Ebenen.</h1><p>Weißes Kreuz unten, Gelb oben. Zielschacht vorne rechts.</p></div>
+<main><div class="intro"><h1>Ein Paar. Zwei Ebenen.</h1><p>Weißes Kreuz unten, Gelb oben. Zielschacht vorne rechts.</p><div class="mode-tabs" role="group" aria-label="Modus"><button id="trainerMode" class="selected" aria-pressed="true">Zugfolge finden</button><button id="learnMode" aria-pressed="false">Lernkartei</button></div></div>
 <div class="layout">
 <section class="cube-panel panel">
 <div class="viewhead"><div><h2>Deine Würfelstellung</h2><p id="pairText"></p></div></div>
-<div class="group"><div class="heading"><span>Farbpaar</span><small>Halte die Mittelsteine so.</small></div>
+<div class="group" id="solverConfig"><div class="heading"><span>Farbpaar</span><small>Halte die Mittelsteine so.</small></div>
 <div class="color-pair"><div><label>Vorne (F)</label><div id="front" class="swatches"></div></div><div><label>Rechts (R)</label><div id="right" class="swatches"></div></div></div></div>
 <p class="edit-help" id="editHelp">Stein anklicken: Position wählen. Erneut klicken: Farbe drehen. Ziehen: Ansicht drehen.</p>
 <div class="canvasWrap"><canvas id="cube" aria-label="Interaktiver Würfel: Ecken und Kanten anklicken oder die Ansicht drehen"></canvas><div class="cubeHint" id="cubeHint">Klicken zum Auswählen · ziehen zum Drehen</div><div id="solved" class="success" hidden>Paar gelöst!</div></div>
 <div class="view-controls"><button id="defaultView" class="quiet selected">↺ Ansicht zurücksetzen</button><button id="topView" class="quiet">Von oben</button><button id="backView" class="quiet">Hinten / links</button><button id="cornerView" class="quiet">Ecke ansehen</button><button id="edgeView" class="quiet">Kante ansehen</button></div>
 <div class="legend" id="legend"></div>
-<div class="selected-pieces"><div><span>Weiße Ecke</span><strong id="cornerLocation"></strong><small id="cornerDirection"></small></div><div><span>Passende Kante</span><strong id="edgeLocation"></strong><small id="edgeDirection"></small></div></div>
-<details class="manual"><summary>Alternative Eingabe</summary><div class="group"><label>Position der Ecke</label><div class="poswrap" id="cornerPos"></div><label>Wohin zeigt Weiß?</label><div class="choices" id="cornerOri"></div></div><div class="group"><label>Position der Kante</label><div class="poswrap" id="edgePos"></div><label id="edgeQuestion">Wohin zeigt die vordere Farbe?</label><div class="choices" id="edgeOri"></div></div></details>
+<div class="selected-pieces" id="selectedPieces"><div><span>Weiße Ecke</span><strong id="cornerLocation"></strong><small id="cornerDirection"></small></div><div><span>Passende Kante</span><strong id="edgeLocation"></strong><small id="edgeDirection"></small></div></div>
+<details class="manual" id="manualConfig"><summary>Alternative Eingabe</summary><div class="group"><label>Position der Ecke</label><div class="poswrap" id="cornerPos"></div><label>Wohin zeigt Weiß?</label><div class="choices" id="cornerOri"></div></div><div class="group"><label>Position der Kante</label><div class="poswrap" id="edgePos"></div><label id="edgeQuestion">Wohin zeigt die vordere Farbe?</label><div class="choices" id="edgeOri"></div></div></details>
 </section>
 <section class="result">
-<div class="solution panel"><div class="heading"><h2>Zugfolge</h2><span id="count" class="count"></span></div><p id="explain"></p><div id="moves" class="moves"></div>
+<section class="study panel" id="studyPanel" hidden>
+<div class="study-header"><div><h2>Lernkartei</h2><p id="studySummary">Dein Fortschritt wird lokal gespeichert.</p></div><div class="study-total"><strong id="studyKnown">0</strong><small>gemerkt</small></div></div>
+<label for="studyGroup">Welche Fälle möchtest du üben?</label>
+<select id="studyGroup"><option value="upper">Gemischt · beide oben</option><option value="paired">Fertige Paare einsetzen</option><option value="white">Weiß oben</option><option value="same">Gleiche Farbe oben</option><option value="different">Unterschiedliche Farben oben</option><option value="lower">Steine unten / in der Mitte</option><option value="all">Alle Fälle</option></select>
+<div class="study-meter"><div id="studyMeter"></div></div><p class="study-meta" id="studyMeta"></p>
+<div class="study-card">
+<div class="heading"><span>Wie löst du dieses Paar?</span><small id="caseStatus"></small></div>
+<p id="studyPrompt">Überlege dir die Bewegungsblöcke, bevor du die Lösung aufdeckst.</p>
+<details id="setupCard"><summary>Mit echtem Würfel üben</summary><p>Starte mit einem gelösten Würfel in der gezeigten Ausrichtung. Diese Züge stellen den Übungsfall her:</p><div id="setupMoves" class="study-seq"></div></details>
+<div class="hint-box" id="hintBox" hidden><strong>Denkhilfe</strong><p id="hintText"></p><div id="hintMoves" class="study-seq"></div><button id="showHintState" class="quiet" hidden>Gezeigten Stand am Würfel ansehen</button></div>
+<div class="study-actions"><button class="secondary" id="thinkHint">Denkhilfe</button><button class="secondary" id="blockHint">Nächster Block</button><button class="primary" id="reveal">Lösung zeigen</button></div>
+<details id="checkCard"><summary>Eigene Zugfolge prüfen</summary><label for="ownMoves">Deine Züge (z. B. R U' R')</label><div class="check-row"><input id="ownMoves" placeholder="R U' R'" autocomplete="off" spellcheck="false"><button class="secondary" id="checkMoves">Prüfen</button></div><p id="checkFeedback" aria-live="polite"></p></details>
+</div>
+<div class="rating"><label>Wie gut konntest du den Fall lösen?</label><div class="rating-buttons"><button id="rateAgain" class="rate again">Noch nicht</button><button id="rateHard" class="rate hard">Mit Hilfe</button><button id="rateGood" class="rate good">Ohne Hilfe</button></div><p id="rateNote" class="study-meta">Schwierige Fälle kommen früher wieder.</p></div>
+<div class="study-actions"><button class="quiet" id="repeatCard">Fall wiederholen</button><button class="quiet" id="skipCard">Nächster Fall</button></div>
+<details class="stats"><summary>Fortschritt nach Fallgruppe</summary><div id="groupStats"></div></details>
+</section>
+<div class="solution panel" id="solutionPanel"><div class="heading"><h2>Zugfolge</h2><span id="count" class="count"></span></div><p id="explain"></p><div id="moves" class="moves"></div>
 <div class="stepInfo"><span id="progress"></span><strong id="nextText"></strong></div>
 <div class="playbar"><button id="reset" title="Zur Ausgangsstellung" class="secondary">↺ <span>Start</span></button><button id="prev" title="Vorheriger Zug" class="secondary">‹</button><button id="next" class="primary">Nächster Zug</button><button id="play" class="secondary">▶ <span>Abspielen</span></button></div>
 <div class="notation" id="notation">R = rechts · L = links · U = oben · F = vorne · B = hinten · ' = gegen Uhrzeigersinn · 2 = 180°</div>
-</div></section></div></main><script src="engine.js?v=10"></script><script src="app.js?v=10"></script></body></html>
+</div></section></div></main><script src="engine.js?v=10"></script><script src="study.js?v=11"></script><script src="app.js?v=11"></script><script src="learn.js?v=11"></script></body></html>

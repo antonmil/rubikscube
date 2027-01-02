@@ -4,7 +4,7 @@ Interactive, browser-based 3×3 Rubik's Cube solver and trainer. Learn the begin
 
 **Website:** <https://antonmil.github.io/rubikscube/>
 
-**F2L-Trainer:** <https://antonmil.github.io/rubikscube/dist/f2l/>
+**F2L-Trainer:** <https://antonmil.github.io/rubikscube/dist/f2l/> · [Lernkartei](https://antonmil.github.io/rubikscube/dist/f2l/?mode=learn)
 
 ## Features
 
@@ -14,6 +14,7 @@ Interactive, browser-based 3×3 Rubik's Cube solver and trainer. Learn the begin
 - Use the recommended front face for familiar beginner algorithms, or select a different front face.
 - Correct the cube state during a lesson and recalculate the solution.
 - Practice F2L pairs with an interactive 3D cube and step-by-step solutions for all 384 configurations after the white cross.
+- Learn with flashcards: hidden solutions, category-specific hints, incremental move blocks, solution validation and adaptive repetition with locally stored progress.
 
 The interface is in German. Camera frames and photos are processed locally in your browser; the app does not require a backend.
 
